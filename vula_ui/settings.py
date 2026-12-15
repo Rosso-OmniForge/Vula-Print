@@ -22,6 +22,31 @@ class SettingsMixin:
         """Connections with both a URL and an API key set."""
         return [c for c in self.store_connections if c.is_configured()]
 
+    # Mirrors the container's AllowPrintTypes. Without it the app polls the
+    # POS queue with a label-typed key, eats a 403 on every round-robin turn,
+    # and _on_poll_fatal backs a perfectly healthy store off for 30 s.
+    QUEUE_PRINT_TYPES: dict[str, tuple[str, ...]] = {
+        "pos_slip": ("pos_slip",),
+        "label": ("pos_slip", "label"),
+        "pos_eod": ("pos_slip", "a4"),
+    }
+
+    def connections_for_queue(self, queue: str) -> List[StoreConnection]:
+        """Active connections whose registration may read this queue.
+
+        An empty print_type means "not known yet" — no successful config
+        fetch, or a server too old to send it — and is treated as allowed, so
+        a connection is never silently dropped out of polling.
+        """
+        allowed = self.QUEUE_PRINT_TYPES.get(queue, ())
+        out: List[StoreConnection] = []
+        for conn in self.active_connections:
+            if not conn.api_key:
+                continue
+            if not conn.print_type or conn.print_type in allowed:
+                out.append(conn)
+        return out
+
     def get_connection_by_id(self, connection_id: str) -> Optional[StoreConnection]:
         for conn in self.store_connections:
             if conn.connection_id == connection_id:

@@ -75,11 +75,12 @@ class LabelQueueMixin:
     # ── Pending label fetch ────────────────────────────────────────
 
     def fetch_pending_requests(self):
-        active = self.active_connections
+        # Only connections whose registration may read the label queue.
+        active = self.connections_for_queue("label")
         if not active:
             self.pending_requests = []
             self.update_requests_table()
-            self.status_bar.showMessage("No store connections configured")
+            self.status_bar.showMessage("No label-capable store connection")
             return
 
         self._pending_fetch_pending = len(active)
@@ -204,7 +205,7 @@ class LabelQueueMixin:
 
             if self._pending_fetch_any_ok:
                 msg = (f"Loaded {len(self.pending_requests)} pending request(s) "
-                       f"across {len(self.active_connections)} store(s)")
+                       f"across {len(self.connections_for_queue('label'))} store(s)")
                 if self._pending_fetch_errors:
                     msg += f" — {len(self._pending_fetch_errors)} store(s) failed"
                 self.status_bar.showMessage(msg)

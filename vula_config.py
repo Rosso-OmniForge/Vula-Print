@@ -136,6 +136,12 @@ class StoreConnection:
     printer_user_id: Optional[int] = None
     config_version: int = 0
     synced_config_version: int = 0
+    # Registration print type as reported by /admin/api/printer-app/config
+    # ("pos_slip" | "label" | "a4"). Empty until the first config fetch
+    # succeeds, or when the server does not send it. Empty means "unknown"
+    # and the connection polls every queue, exactly as it does today. Not
+    # persisted: it is re-read from the server on every config fetch.
+    print_type: str = ""
 
     pos_in_flight_ids: set = field(default_factory=set)
     pos_completion_retry_ids: set = field(default_factory=set)

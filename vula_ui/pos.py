@@ -60,7 +60,9 @@ class POSMixin:
         # fresh device until the config fetch completes. Gating on
         # printer_user_id silently disabled polling on new devices —
         # POS slips sat in the queue forever with "Queued: 0".
-        eligible = [c for c in self.active_connections if c.api_key]
+        # Mirror the container's AllowPrintTypes: a label-typed registration
+        # may not read POS slips, so polling it only ever yields a 403.
+        eligible = self.connections_for_queue("pos_slip")
         if not eligible:
             self._update_pos_worker_status()
             return

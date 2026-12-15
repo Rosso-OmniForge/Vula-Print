@@ -282,6 +282,9 @@ class ConfigMixin:
             conn.printer_user_id = int(cfg.get("user_id") or 0) or None
             conn.config_version = int(cfg.get("config_version") or 0)
             conn.synced_config_version = int(cfg.get("synced_config_version") or 0)
+            # The registration's print type decides which queues this
+            # connection may read; the container answers 403 for the rest.
+            conn.print_type = str(cfg.get("print_type") or "")
             conn.last_connected = True
             conn.last_status = "Connected"
 
